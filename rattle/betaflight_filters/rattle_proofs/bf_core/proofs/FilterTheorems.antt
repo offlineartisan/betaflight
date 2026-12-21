@@ -1,0 +1,31 @@
+-- 0-axiom Algebraic Theorems for Betaflight Filters (PT1, TPT SVF, Zero-Drift LMA).
+
+from Rattle.bf_core.specs use lma_step_q, pt1_step_q, svf_ic_next_q, svf_notch_out_q
+from RattleFloats.Solve.Rat use alike, atom, ring
+from reals.Rational.Rat use ℚ, 𝟘, 𝟙, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌, ◌*◌ as ◌*ℚ◌
+from std.Path use ◌≡◌
+
+-- 1. PT1 exact DC unity gain fixed point: if state == x, next state == x for every k.
+pub pt1_dc_fixed_point_q : (k x : ℚ) → pt1_step_q x k x ≡ x
+pt1_dc_fixed_point_q k x = ring (reify atom) unfold alike in tt
+
+-- 2. PT1 affine blend equivalence: y + k*(x - y) = (1 - k)*y + k*x.
+pub pt1_affine_blend_q : (y k x : ℚ) → pt1_step_q y k x ≡ (𝟙 -ℚ k) *ℚ y +ℚ k *ℚ x
+pt1_affine_blend_q y k x = ring (reify atom) unfold alike in tt
+
+-- 3. TPT SVF trapezoidal midpoint identity: ic_next + ic = 2 * v.
+pub svf_trapezoid_midpoint_q : (v ic : ℚ) → svf_ic_next_q v ic +ℚ ic ≡ (𝟙 +ℚ 𝟙) *ℚ v
+svf_trapezoid_midpoint_q v ic = ring (reify atom) unfold alike in tt
+
+-- 4. TPT SVF notch null at resonance: when v1q = x, notch output = 0.
+pub svf_notch_resonance_null_q : (x : ℚ) → svf_notch_out_q x x ≡ 𝟘
+svf_notch_resonance_null_q x = ring (reify atom) unfold alike in tt
+
+-- 5. Exact telescoping conservation: (acc - old) + new = acc + (new - old).
+pub lma_telescoping_conservation_q : (acc old_v new_v : ℚ)
+    → lma_step_q acc old_v new_v ≡ acc +ℚ (new_v -ℚ old_v)
+lma_telescoping_conservation_q acc old_v new_v = ring (reify atom) unfold alike in tt
+
+-- 6. Exact zero-drift burst cancellation: pushing x into 0 and later evicting x returns exact 0.
+pub lma_zero_drift_cancel_q : (acc x : ℚ) → lma_step_q (lma_step_q acc 𝟘 x) x 𝟘 ≡ acc
+lma_zero_drift_cancel_q acc x = ring (reify atom) unfold alike in tt

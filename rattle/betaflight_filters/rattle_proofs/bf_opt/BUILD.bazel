@@ -1,0 +1,12 @@
+load("@rattle//bazel:rules.bzl", "rattle_library", "rattle_test")
+
+rattle_library(
+    name = "bf_opt",
+    visibility = ["//betaflight_filters:__subpackages__"],
+    deps = ["@rattle//library/std"],
+)
+
+rattle_test(
+    name = "bf_opt_test",
+    crate = ":bf_opt",
+)

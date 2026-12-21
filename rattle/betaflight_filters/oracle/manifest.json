@@ -1,0 +1,25 @@
+{
+  "library": "betaflight_filters",
+  "upstream_repo": "https://github.com/betaflight/betaflight",
+  "upstream_commit": "533e61e",
+  "license": "GPL-3.0",
+  "regime": "B",
+  "sample_rate_hz": 8000.0,
+  "format": "little-endian IEEE-754 f32 (and i32 for simpleLowpassFilter)",
+  "findings": {
+    "lma_burst_65k_tail_max": 9.06e-5,
+    "note": "laggedMovingAverageUpdate uses f32 telescoping sum and leaks a permanent 9.06e-5 DC residual during exact silence after a 500 deg/s burst"
+  },
+  "kernels": [
+    {"name": "pt1", "fc_hz": 150.0, "n": 16384, "in_file": "inputs/gyro_16k.f32.bin", "golden_file": "golden/pt1_16k.f32.bin"},
+    {"name": "pt2", "fc_hz": 150.0, "n": 16384, "in_file": "inputs/gyro_16k.f32.bin", "golden_file": "golden/pt2_16k.f32.bin"},
+    {"name": "pt3", "fc_hz": 150.0, "n": 16384, "in_file": "inputs/gyro_16k.f32.bin", "golden_file": "golden/pt3_16k.f32.bin"},
+    {"name": "svf_lp", "fc_hz": 150.0, "n": 16384, "in_file": "inputs/gyro_16k.f32.bin", "golden_file": "golden/svf_lp_16k.f32.bin"},
+    {"name": "svf_notch", "f0_hz": 350.0, "q": 5.0, "n": 16384, "in_file": "inputs/gyro_16k.f32.bin", "golden_file": "golden/svf_notch_16k.f32.bin"},
+    {"name": "rpm_notch", "f0_hz": 350.0, "q": 5.0, "weight": 1.0, "n": 16384, "axes": 3, "in_file": "inputs/gyro3_16k.f32.bin", "golden_file": "golden/rpm_notch_3x16k.f32.bin"},
+    {"name": "phase_comp", "fc_hz": 100.0, "phase_deg": 30.0, "looptime_us": 125, "n": 16384, "in_file": "inputs/gyro_16k.f32.bin", "golden_file": "golden/phase_comp_16k.f32.bin"},
+    {"name": "slew", "limit": 15.0, "threshold": 100.0, "n": 16384, "in_file": "inputs/gyro_16k.f32.bin", "golden_file": "golden/slew_16k.f32.bin"},
+    {"name": "lma_burst_65k", "window": 32, "n": 65536, "in_file": "inputs/burst_65k.f32.bin", "golden_file": "golden/lma_burst_65k.f32.bin"},
+    {"name": "simple_lp", "beta": 3, "fp_shift": 8, "n": 16384, "in_file": "inputs/simple_lp_16k.i32.bin", "golden_file": "golden/simple_lp_16k.i32.bin"}
+  ]
+}

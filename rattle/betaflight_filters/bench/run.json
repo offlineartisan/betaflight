@@ -1,0 +1,22 @@
+{
+  "library": "betaflight_filters",
+  "seed": 13769578758014260856,
+  "rounds": 35,
+  "workloads": [
+    {"workload": "rpm_notch_3axis", "variant": "gedk-rust-orig", "median_ns_per_op": 5.0119, "p99_ns_per_op": 5.2204, "min_ns_per_op": 4.9104},
+    {"workload": "rpm_notch_3axis", "variant": "gedk-rattle-opt", "median_ns_per_op": 4.2365, "p99_ns_per_op": 4.3729, "min_ns_per_op": 4.2139},
+    {"workload": "rpm_notch_3axis", "variant": "gedk-rust-backport", "median_ns_per_op": 4.2420, "p99_ns_per_op": 4.8419, "min_ns_per_op": 4.2194},
+    {"workload": "lma_f32_65k", "variant": "gedk-rust-orig", "median_ns_per_op": 1.2195, "p99_ns_per_op": 1.2836, "min_ns_per_op": 1.2184},
+    {"workload": "lma_f32_65k", "variant": "gedk-rattle-opt", "median_ns_per_op": 1.2093, "p99_ns_per_op": 1.3273, "min_ns_per_op": 1.2088},
+    {"workload": "lma_f32_65k", "variant": "gedk-rust-backport", "median_ns_per_op": 1.2125, "p99_ns_per_op": 1.3357, "min_ns_per_op": 1.2115},
+    {"workload": "lma_fixed_q24_65k", "variant": "gedk-rust-orig", "median_ns_per_op": 2.4225, "p99_ns_per_op": 2.6414, "min_ns_per_op": 2.4057},
+    {"workload": "lma_fixed_q24_65k", "variant": "gedk-rattle-opt", "median_ns_per_op": 0.5831, "p99_ns_per_op": 0.6314, "min_ns_per_op": 0.5791},
+    {"workload": "lma_fixed_q24_65k", "variant": "gedk-rust-backport", "median_ns_per_op": 2.1360, "p99_ns_per_op": 2.3265, "min_ns_per_op": 2.1198},
+    {"workload": "pt3_4axis_ch", "variant": "gedk-rust-orig", "median_ns_per_op": 0.9666, "p99_ns_per_op": 1.0305, "min_ns_per_op": 0.9637},
+    {"workload": "pt3_4axis_ch", "variant": "gedk-rattle-opt", "median_ns_per_op": 0.4880, "p99_ns_per_op": 0.5248, "min_ns_per_op": 0.4582},
+    {"workload": "pt3_4axis_ch", "variant": "gedk-rust-backport", "median_ns_per_op": 0.7425, "p99_ns_per_op": 0.8046, "min_ns_per_op": 0.7410},
+    {"workload": "svf_lp_16k", "variant": "gedk-rust-orig", "median_ns_per_op": 4.7037, "p99_ns_per_op": 4.9587, "min_ns_per_op": 4.6560},
+    {"workload": "svf_lp_16k", "variant": "gedk-rattle-opt", "median_ns_per_op": 4.2952, "p99_ns_per_op": 4.5087, "min_ns_per_op": 4.2518},
+    {"workload": "svf_lp_16k", "variant": "gedk-rust-backport", "median_ns_per_op": 4.7123, "p99_ns_per_op": 4.8804, "min_ns_per_op": 4.6646}
+  ]
+}

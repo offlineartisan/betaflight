@@ -1,0 +1,357 @@
+#![targets("x86_64-linux")]
+#![total]
+
+use core::num::{MaybeNan, casts::FloatCast};
+
+type Num = MaybeNan<f32>;
+
+#[inline(always)]
+fn mn(x: f32) -> Num {
+    MaybeNan::<f32>::new(x)
+}
+
+#[inline(always)]
+fn to_f32(x: Num) -> f32 {
+    f32::from_bits(x.to_bits())
+}
+
+pub fn pt1_block(k: f32, state: &mut [f32; 1], input: &[f32], output: &mut [f32])
+    ensures out_len { length output.new ≡ length output.old }
+{
+    let n = if input.len() < output.len() { input.len() } else { output.len() };
+    let km = mn(k);
+    let mut s = mn(state[0]);
+    let mut i: usize = 0;
+    while i < n {
+        s = s + km * (mn(input[i]) - s);
+        output[i] = to_f32(s);
+        i += 1;
+    }
+    state[0] = to_f32(s);
+}
+
+pub fn pt2_block(k: f32, state: &mut [f32; 2], input: &[f32], output: &mut [f32])
+    ensures out_len { length output.new ≡ length output.old }
+{
+    let n = if input.len() < output.len() { input.len() } else { output.len() };
+    let km = mn(k);
+    let mut s1 = mn(state[0]);
+    let mut s = mn(state[1]);
+    let mut i: usize = 0;
+    while i < n {
+        s1 = s1 + km * (mn(input[i]) - s1);
+        s = s + km * (s1 - s);
+        output[i] = to_f32(s);
+        i += 1;
+    }
+    state[0] = to_f32(s1);
+    state[1] = to_f32(s);
+}
+
+pub fn pt3_block(k: f32, state: &mut [f32; 3], input: &[f32], output: &mut [f32])
+    ensures out_len { length output.new ≡ length output.old }
+{
+    let n = if input.len() < output.len() { input.len() } else { output.len() };
+    let km = mn(k);
+    let mut s1 = mn(state[0]);
+    let mut s2 = mn(state[1]);
+    let mut s = mn(state[2]);
+    let mut i: usize = 0;
+    while i < n {
+        s1 = s1 + km * (mn(input[i]) - s1);
+        s2 = s2 + km * (s1 - s2);
+        s = s + km * (s2 - s);
+        output[i] = to_f32(s);
+        i += 1;
+    }
+    state[0] = to_f32(s1);
+    state[1] = to_f32(s2);
+    state[2] = to_f32(s);
+}
+
+/// `coeffs = [f, a1, a2]`, `state = [ic1, ic2]`.
+pub fn svf_lp_block(coeffs: &[f32; 3], state: &mut [f32; 2], input: &[f32], output: &mut [f32])
+    ensures out_len { length output.new ≡ length output.old }
+{
+    let n = if input.len() < output.len() { input.len() } else { output.len() };
+    let f = mn(coeffs[0]);
+    let a1 = mn(coeffs[1]);
+    let a2 = mn(coeffs[2]);
+    let two = mn(2.0_f32);
+    let mut ic1 = mn(state[0]);
+    let mut ic2 = mn(state[1]);
+    let mut i: usize = 0;
+    while i < n {
+        let v3 = mn(input[i]) - ic2;
+        let v1 = a1 * ic1 + a2 * v3;
+        let v2 = ic2 + f * v1;
+        ic1 = two * v1 - ic1;
+        ic2 = two * v2 - ic2;
+        output[i] = to_f32(v2);
+        i += 1;
+    }
+    state[0] = to_f32(ic1);
+    state[1] = to_f32(ic2);
+}
+
+/// `coeffs = [a1, a2q, fq]`, `state = [ic1q, ic2]`.
+pub fn svf_notch_block(coeffs: &[f32; 3], state: &mut [f32; 2], input: &[f32], output: &mut [f32])
+    ensures out_len { length output.new ≡ length output.old }
+{
+    let n = if input.len() < output.len() { input.len() } else { output.len() };
+    let a1 = mn(coeffs[0]);
+    let a2q = mn(coeffs[1]);
+    let fq = mn(coeffs[2]);
+    let two = mn(2.0_f32);
+    let mut ic1q = mn(state[0]);
+    let mut ic2 = mn(state[1]);
+    let mut i: usize = 0;
+    while i < n {
+        let x = mn(input[i]);
+        let v3 = x - ic2;
+        let v1q = a1 * ic1q + a2q * v3;
+        let v2 = ic2 + fq * v1q;
+        ic1q = two * v1q - ic1q;
+        ic2 = two * v2 - ic2;
+        output[i] = to_f32(x - v1q);
+        i += 1;
+    }
+    state[0] = to_f32(ic1q);
+    state[1] = to_f32(ic2);
+}
+
+/// `coeffs = [f, a1, a2, wq]`, `ic1 = [x,y,z]`, `ic2 = [x,y,z]`.
+pub fn rpm_notch_3axis_block(
+    coeffs: &[f32; 4],
+    ic1: &mut [f32; 3],
+    ic2: &mut [f32; 3],
+    input: &[[f32; 3]],
+    output: &mut [[f32; 3]],
+)
+    ensures out_len { length output.new ≡ length output.old }
+{
+    let n = if input.len() < output.len() { input.len() } else { output.len() };
+    let f = mn(coeffs[0]);
+    let a1 = mn(coeffs[1]);
+    let a2 = mn(coeffs[2]);
+    let wq = mn(coeffs[3]);
+    let two = mn(2.0_f32);
+    let mut c10 = mn(ic1[0]);
+    let mut c11 = mn(ic1[1]);
+    let mut c12 = mn(ic1[2]);
+    let mut c20 = mn(ic2[0]);
+    let mut c21 = mn(ic2[1]);
+    let mut c22 = mn(ic2[2]);
+
+    let mut i: usize = 0;
+    while i < n {
+        let fr = input[i];
+        let x0 = mn(fr[0]);
+        let v30 = x0 - c20;
+        let v10 = a1 * c10 + a2 * v30;
+        let v20 = c20 + f * v10;
+        c10 = two * v10 - c10;
+        c20 = two * v20 - c20;
+        let y0 = x0 - wq * v10;
+
+        let x1 = mn(fr[1]);
+        let v31 = x1 - c21;
+        let v11 = a1 * c11 + a2 * v31;
+        let v21 = c21 + f * v11;
+        c11 = two * v11 - c11;
+        c21 = two * v21 - c21;
+        let y1 = x1 - wq * v11;
+
+        let x2 = mn(fr[2]);
+        let v32 = x2 - c22;
+        let v12 = a1 * c12 + a2 * v32;
+        let v22 = c22 + f * v12;
+        c12 = two * v12 - c12;
+        c22 = two * v22 - c22;
+        let y2 = x2 - wq * v12;
+
+        output[i] = [to_f32(y0), to_f32(y1), to_f32(y2)];
+        i += 1;
+    }
+    ic1[0] = to_f32(c10);
+    ic1[1] = to_f32(c11);
+    ic1[2] = to_f32(c12);
+    ic2[0] = to_f32(c20);
+    ic2[1] = to_f32(c21);
+    ic2[2] = to_f32(c22);
+}
+
+/// `coeffs = [b0, b1, a1]`, `state = [x1, y1]`.
+pub fn phase_comp_block(coeffs: &[f32; 3], state: &mut [f32; 2], input: &[f32], output: &mut [f32])
+    ensures out_len { length output.new ≡ length output.old }
+{
+    let n = if input.len() < output.len() { input.len() } else { output.len() };
+    let b0 = mn(coeffs[0]);
+    let b1 = mn(coeffs[1]);
+    let a1 = mn(coeffs[2]);
+    let mut x1 = mn(state[0]);
+    let mut y1 = mn(state[1]);
+    let mut i: usize = 0;
+    while i < n {
+        let x = mn(input[i]);
+        let y = (b0 * x + b1 * x1) - a1 * y1;
+        x1 = x;
+        y1 = y;
+        output[i] = to_f32(y);
+        i += 1;
+    }
+    state[0] = to_f32(x1);
+    state[1] = to_f32(y1);
+}
+
+pub fn slew_block(slew_limit: f32, threshold: f32, state: &mut [f32; 1], input: &[f32], output: &mut [f32])
+    ensures out_len { length output.new ≡ length output.old }
+{
+    let n = if input.len() < output.len() { input.len() } else { output.len() };
+    let lim = mn(slew_limit);
+    let thr = mn(threshold);
+    let neg_thr = mn(-threshold);
+    let mut st = mn(state[0]);
+    let mut i: usize = 0;
+    while i < n {
+        let x = mn(input[i]);
+        if st >= thr {
+            if x >= st - lim {
+                st = x;
+            }
+        } else if st <= neg_thr {
+            if x <= st + lim {
+                st = x;
+            }
+        } else {
+            st = x;
+        }
+        output[i] = to_f32(st);
+        i += 1;
+    }
+    state[0] = to_f32(st);
+}
+
+/// Exact Betaflight 32-sample `f32` lagged moving average (`0 ULP` oracle parity).
+pub fn lma_f32_w32_block(
+    ring: &mut [f32; 32],
+    meta: &mut [u32; 2], // [index, primed]
+    sum_out: &mut [f32; 1],
+    input: &[f32],
+    output: &mut [f32],
+)
+    ensures out_len { length output.new ≡ length output.old }
+{
+    let n = if input.len() < output.len() { input.len() } else { output.len() };
+    let mut idx: usize = (meta[0] as usize) & 31;
+    let mut primed: u32 = meta[1];
+    let mut sum = mn(sum_out[0]);
+    let mut i: usize = 0;
+    while i < n {
+        let x = mn(input[i]);
+        sum = sum - mn(ring[idx]);
+        ring[idx] = to_f32(x);
+        sum = sum + x;
+        let next_idx = idx + 1;
+        let denom: u32 = if next_idx == 32 {
+            idx = 0;
+            primed = 1;
+            32
+        } else {
+            idx = next_idx;
+            if primed != 0 { 32 } else { next_idx as u32 }
+        };
+        let df: MaybeNan<f32> = FloatCast::cast(denom);
+        output[i] = to_f32(sum / df);
+        i += 1;
+    }
+    meta[0] = idx as u32;
+    meta[1] = primed;
+    sum_out[0] = to_f32(sum);
+}
+
+/// Proved zero-drift Q24 integer telescoping 32-sample lagged moving average.
+/// Takes pre-quantized `i64` Q24 samples (`round(x * 2^24)`) and returns exact `f32` averages;
+/// because `i64` wrapping addition/subtraction is an exact abelian group, silence drains to `0i64` -> `0.0f32`.
+pub fn lma_fixed_q24_w32_block(
+    ring: &mut [i64; 32],
+    meta: &mut [u32; 2],
+    sum_out: &mut [i64; 1],
+    input_q24: &[i64],
+    output: &mut [f32],
+)
+    ensures out_len { length output.new ≡ length output.old }
+{
+    let n = if input_q24.len() < output.len() { input_q24.len() } else { output.len() };
+    let mut idx: usize = (meta[0] as usize) & 31;
+    let mut primed: u32 = meta[1];
+    let mut sum: i64 = sum_out[0];
+    let scale = mn(16_777_216.0_f32);
+    let mut i: usize = 0;
+    while i < n {
+        let q = input_q24[i];
+        sum = sum.wrapping_sub(ring[idx]);
+        ring[idx] = q;
+        sum = sum.wrapping_add(q);
+        let next_idx = idx + 1;
+        let denom: u32 = if next_idx == 32 {
+            idx = 0;
+            primed = 1;
+            32
+        } else {
+            idx = next_idx;
+            if primed != 0 { 32 } else { next_idx as u32 }
+        };
+        if sum == 0 {
+            output[i] = 0.0_f32;
+        } else {
+            let sf: MaybeNan<f32> = FloatCast::cast(sum);
+            let df: MaybeNan<f32> = FloatCast::cast(denom);
+            output[i] = to_f32(sf / (df * scale));
+        }
+        i += 1;
+    }
+    meta[0] = idx as u32;
+    meta[1] = primed;
+    sum_out[0] = sum;
+}
+
+pub fn simple_lp_i32_block(
+    beta: u32,
+    fp_shift: u32,
+    fp_state: &mut [i32; 1],
+    input: &[i32],
+    output: &mut [i32],
+)
+    ensures out_len { length output.new ≡ length output.old }
+{
+    if beta >= 32 || fp_shift >= 32 {
+        return;
+    }
+    let n = if input.len() < output.len() { input.len() } else { output.len() };
+    let mut fp = fp_state[0];
+    let mut i: usize = 0;
+    while i < n {
+        fp = fp.wrapping_shl(beta).wrapping_sub(fp);
+        fp = fp.wrapping_add(input[i].wrapping_shl(fp_shift));
+        fp = fp >> beta;
+        output[i] = fp >> fp_shift;
+        i += 1;
+    }
+    fp_state[0] = fp;
+}
+
+#[test]
+fn test_bf_core_zero_drift()
+    panics_only_if { ⊤ }
+{
+    let mut ring = [0i64; 32];
+    let mut meta = [0u32; 2];
+    let mut sum = [0i64; 1];
+    let mut inp = [0i64; 64];
+    inp[0] = 500 * 16_777_216;
+    inp[1] = -250 * 16_777_216;
+    let mut out = [1.0f32; 64];
+    lma_fixed_q24_w32_block(&mut ring, &mut meta, &mut sum, &inp, &mut out);
+    assert!(sum[0] == 0 && out[63] == 0.0f32);
+}

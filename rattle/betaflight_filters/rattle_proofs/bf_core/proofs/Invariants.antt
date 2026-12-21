@@ -1,0 +1,74 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.bf_core.crate.given use
+    lma_f32_w32_block-given, lma_fixed_q24_w32_block-given, phase_comp_block-given,
+    pt1_block-given, pt2_block-given, pt3_block-given, rpm_notch_3axis_block-given,
+    simple_lp_i32_block-given, slew_block-given, svf_lp_block-given, svf_notch_block-given
+from RattleGenerated.Prelude use length, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌
+
+abbrev pub pt1_block {𝓁} : pt1_block-given {𝓁, _}
+pt1_block = record {
+  loop-i = λ now. (now.i ≤ now.n) × (length now.output.old ≡ length now.args.output.old);
+  loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub pt2_block {𝓁} : pt2_block-given {𝓁, _}
+pt2_block = record {
+  loop-i = λ now. (now.i ≤ now.n) × (length now.output.old ≡ length now.args.output.old);
+  loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub pt3_block {𝓁} : pt3_block-given {𝓁, _}
+pt3_block = record {
+  loop-i = λ now. (now.i ≤ now.n) × (length now.output.old ≡ length now.args.output.old);
+  loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub svf_lp_block {𝓁} : svf_lp_block-given {𝓁, _}
+svf_lp_block = record {
+  loop-i = λ now. (now.i ≤ now.n) × (length now.output.old ≡ length now.args.output.old);
+  loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub svf_notch_block {𝓁} : svf_notch_block-given {𝓁, _}
+svf_notch_block = record {
+  loop-i = λ now. (now.i ≤ now.n) × (length now.output.old ≡ length now.args.output.old);
+  loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub rpm_notch_3axis_block {𝓁} : rpm_notch_3axis_block-given {𝓁, _}
+rpm_notch_3axis_block = record {
+  loop-i = λ now. (now.i ≤ now.n) × (length now.output.old ≡ length now.args.output.old);
+  loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub phase_comp_block {𝓁} : phase_comp_block-given {𝓁, _}
+phase_comp_block = record {
+  loop-i = λ now. (now.i ≤ now.n) × (length now.output.old ≡ length now.args.output.old);
+  loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub slew_block {𝓁} : slew_block-given {𝓁, _}
+slew_block = record {
+  loop-i = λ now. (now.i ≤ now.n) × (length now.output.old ≡ length now.args.output.old);
+  loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub lma_f32_w32_block {𝓁} : lma_f32_w32_block-given {𝓁, _}
+lma_f32_w32_block = record {
+  loop-i = λ now. (now.i ≤ now.n) × (now.idx < 32) × (length now.output.old ≡ length now.args.output.old);
+  loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub lma_fixed_q24_w32_block {𝓁} : lma_fixed_q24_w32_block-given {𝓁, _}
+lma_fixed_q24_w32_block = record {
+  loop-i = λ now. (now.i ≤ now.n) × (now.idx < 32) × (length now.output.old ≡ length now.args.output.old);
+  loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub simple_lp_i32_block {𝓁} : simple_lp_i32_block-given {𝓁, _}
+simple_lp_i32_block = record {
+  loop-i = λ now. (now.i ≤ now.n) × (length now.output.old ≡ length now.args.output.old);
+  loop-i-measure = λ now. now.n - now.i;
+}

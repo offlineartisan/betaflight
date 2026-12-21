@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+APP="$ROOT/dsp_flow/betaflight_filters/gedk_app"
+PROTO="$ROOT/prototypes"
+
+echo "=== [1/5] Bazel proof & unit tests (0 axioms, --nocache_test_results) ==="
+! grep -rnE '^\s*(pub\s+)?(axiom|postulate)\b|\b(sorry|admit|unproved)\b|proved\s*=\s*False' "$PROTO/betaflight_filters/"
+(cd "$PROTO" && bazel test //betaflight_filters/... --nocache_test_results)
+(cd "$PROTO" && bazel build //betaflight_filters:bf_bridge //betaflight_filters:libbetaflight_filters_rattle.so)
+
+echo "=== [2/5] cargo fmt --check ==="
+(cd "$APP" && cargo fmt --check)
+
+echo "=== [3/5] cargo test --offline --release (zero-Rattle pure Rust) ==="
+(cd "$APP" && cargo test --offline --release)
+
+echo "=== [4/5] cargo test --offline --release --features rattle ==="
+(cd "$APP" && cargo test --offline --release --features rattle)
+
+echo "=== [5/5] Parity across every BETAFLIGHT_FILTERS_RATTLE selector ==="
+for sel in rust core all opt; do
+    echo "  -> BETAFLIGHT_FILTERS_RATTLE=$sel"
+    (cd "$APP" && BETAFLIGHT_FILTERS_RATTLE="$sel" cargo test --offline --release --features rattle --test oracle_parity)
+done
+
+echo "=== ALL BETAFLIGHT_FILTERS CHECKS PASSED ==="

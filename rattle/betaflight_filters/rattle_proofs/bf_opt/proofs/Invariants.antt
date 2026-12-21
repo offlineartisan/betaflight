@@ -1,0 +1,35 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Rattle.bf_opt.crate.given use
+    opt_lma_f32_w32_block-given, opt_lma_fixed_q24_w32_block-given,
+    opt_pt3_4axis_block-given, opt_rpm_notch_3axis_simd_block-given
+from RattleGenerated.Prelude use length, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌
+
+abbrev pub opt_rpm_notch_3axis_simd_block {𝓁} : opt_rpm_notch_3axis_simd_block-given {𝓁, _}
+opt_rpm_notch_3axis_simd_block = record {
+  loop-i = λ now. (now.i ≤ now.n) × (length now.output.old ≡ length now.args.output.old);
+  loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub opt_pt3_4axis_block {𝓁} : opt_pt3_4axis_block-given {𝓁, _}
+opt_pt3_4axis_block = record {
+  loop-i = λ now. (now.i ≤ now.n) × (length now.output.old ≡ length now.args.output.old);
+  loop-i-measure = λ now. now.n - now.i;
+}
+
+abbrev pub opt_lma_f32_w32_block {𝓁} : opt_lma_f32_w32_block-given {𝓁, _}
+opt_lma_f32_w32_block = record {
+  loop-i = λ now. (now.i ≤ now.n) × (now.idx < 32) × (length now.output.old ≡ length now.args.output.old);
+  loop-i-measure = λ now. now.n - now.i;
+  loop-j = λ now. (now.j ≤ now.n) × (now.idx < 32) × (length now.output.old ≡ length now.args.output.old);
+  loop-j-measure = λ now. now.n - now.j;
+}
+
+abbrev pub opt_lma_fixed_q24_w32_block {𝓁} : opt_lma_fixed_q24_w32_block-given {𝓁, _}
+opt_lma_fixed_q24_w32_block = record {
+  loop-i = λ now. (now.i ≤ now.n) × (now.idx < 32) × (length now.output.old ≡ length now.args.output.old);
+  loop-i-measure = λ now. now.n - now.i;
+  loop-j = λ now. (now.j ≤ now.n) × (now.idx < 32) × (length now.output.old ≡ length now.args.output.old);
+  loop-j-measure = λ now. now.n - now.j;
+}

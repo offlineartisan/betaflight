@@ -1,0 +1,20 @@
+-- Algebraic Specs for Betaflight Filters (PT1 fixed-point, TPT SVF trapezoid, Q24 zero-drift telescoping).
+
+from reals.Rational.Rat use ℚ, 𝟘, 𝟙, ◌+◌ as ◌+ℚ◌, ◌-◌ as ◌-ℚ◌, ◌*◌ as ◌*ℚ◌
+
+-- PT1 update: y_next = y + k * (x - y).
+abbrev pub pt1_step_q : ℚ → ℚ → ℚ → ℚ
+pt1_step_q y k x = y +ℚ k *ℚ (x -ℚ y)
+
+-- TPT SVF trapezoid integrator update: ic_next = 2 * v - ic.
+abbrev pub svf_ic_next_q : ℚ → ℚ → ℚ
+svf_ic_next_q v ic = (𝟙 +ℚ 𝟙) *ℚ v -ℚ ic
+
+-- TPT SVF bandpass resonance cancellation: notch = x - v1q.
+abbrev pub svf_notch_out_q : ℚ → ℚ → ℚ
+svf_notch_out_q x v1q = x -ℚ v1q
+
+-- Exact Q24 telescoping window sum step over ℚ (and exact Z conservation):
+-- acc_next = (acc - old_val) + new_val.
+abbrev pub lma_step_q : ℚ → ℚ → ℚ → ℚ
+lma_step_q acc old_v new_v = (acc -ℚ old_v) +ℚ new_v

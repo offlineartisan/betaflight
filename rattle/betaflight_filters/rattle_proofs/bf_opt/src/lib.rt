@@ -1,0 +1,216 @@
+#![targets("x86_64-linux")]
+#![total]
+
+use core::num::{MaybeNan, casts::FloatCast};
+use core::simd::prelude::*;
+
+type Num = MaybeNan<f32>;
+
+#[inline(always)]
+fn mn(x: f32) -> Num {
+    MaybeNan::<f32>::new(x)
+}
+
+#[inline(always)]
+fn to_f32(x: Num) -> f32 {
+    f32::from_bits(x.to_bits())
+}
+
+/// Roofline-optimized 128-bit `f32x4` SIMD 3-axis RPM Notch filter:
+/// updates all 3 gyro axes `[roll, pitch, yaw, 0]` simultaneously in one `xmm` vector register
+/// with exact `0 ULP` parity against scalar `rpm_notch_3axis_block`.
+#[inline(never)]
+pub fn opt_rpm_notch_3axis_simd_block(
+    coeffs: &[f32; 4],
+    ic1: &mut [f32; 3],
+    ic2: &mut [f32; 3],
+    input: &[[f32; 3]],
+    output: &mut [[f32; 3]],
+)
+    ensures out_len { length output.new ≡ length output.old }
+{
+    let n = if input.len() < output.len() { input.len() } else { output.len() };
+    let vf = f32x4::splat(coeffs[0]);
+    let va1 = f32x4::splat(coeffs[1]);
+    let va2 = f32x4::splat(coeffs[2]);
+    let vwq = f32x4::splat(coeffs[3]);
+    let vtwo = f32x4::splat(2.0_f32);
+    let mut vc1 = f32x4::from_array([ic1[0], ic1[1], ic1[2], 0.0_f32]);
+    let mut vc2 = f32x4::from_array([ic2[0], ic2[1], ic2[2], 0.0_f32]);
+
+    let mut i: usize = 0;
+    while i < n {
+        let fr = input[i];
+        let vx = f32x4::from_array([fr[0], fr[1], fr[2], 0.0_f32]);
+        let vv3 = vx - vc2;
+        let vv1 = va1 * vc1 + va2 * vv3;
+        let vv2 = vc2 + vf * vv1;
+        vc1 = vtwo * vv1 - vc1;
+        vc2 = vtwo * vv2 - vc2;
+        let vy = (vx - vwq * vv1).to_array();
+        output[i] = [vy[0], vy[1], vy[2]];
+        i += 1;
+    }
+    let a1 = vc1.to_array();
+    let a2 = vc2.to_array();
+    ic1[0] = a1[0];
+    ic1[1] = a1[1];
+    ic1[2] = a1[2];
+    ic2[0] = a2[0];
+    ic2[1] = a2[1];
+    ic2[2] = a2[2];
+}
+
+/// Safe verified 128-bit `f32x4` SIMD 4-axis PT3 gyro lowpass bank (`0 ULP` exact).
+#[inline(never)]
+pub fn opt_pt3_4axis_block(
+    k: f32,
+    states: &mut [[f32; 4]; 3],
+    input: &[[f32; 4]],
+    output: &mut [[f32; 4]],
+)
+    ensures out_len { length output.new ≡ length output.old }
+{
+    let n = if input.len() < output.len() { input.len() } else { output.len() };
+    let vk = f32x4::splat(k);
+    let mut s1 = f32x4::from_array(states[0]);
+    let mut s2 = f32x4::from_array(states[1]);
+    let mut s = f32x4::from_array(states[2]);
+    let mut i: usize = 0;
+    while i < n {
+        let x = f32x4::from_array(input[i]);
+        s1 = s1 + vk * (x - s1);
+        s2 = s2 + vk * (s1 - s2);
+        s = s + vk * (s2 - s);
+        output[i] = s.to_array();
+        i += 1;
+    }
+    states[0] = s1.to_array();
+    states[1] = s2.to_array();
+    states[2] = s.to_array();
+}
+
+/// Roofline-optimized 32-sample `f32` LMA splitting warmup (`i < 32`) from steady state:
+/// in steady state, replaces hardware `divss` (`/ 32.0`) with exact power-of-2 reciprocal
+/// `* 0.03125_f32` (`0 ULP` bit-identical for all normal IEEE-754 floats!) and eliminates
+/// the `primed` branch completely.
+pub fn opt_lma_f32_w32_block(
+    ring: &mut [f32; 32],
+    meta: &mut [u32; 2],
+    sum_out: &mut [f32; 1],
+    input: &[f32],
+    output: &mut [f32],
+)
+    ensures out_len { length output.new ≡ length output.old }
+{
+    let n = if input.len() < output.len() { input.len() } else { output.len() };
+    let mut idx: usize = (meta[0] as usize) & 31;
+    let mut primed: u32 = meta[1];
+    let mut sum = mn(sum_out[0]);
+    let inv32 = mn(0.03125_f32);
+
+    let mut i: usize = 0;
+    while i < n && primed == 0 {
+        let x = mn(input[i]);
+        sum = (sum - mn(ring[idx])) + x;
+        ring[idx] = to_f32(x);
+        let next_idx = idx + 1;
+        let denom: u32 = if next_idx == 32 {
+            idx = 0;
+            primed = 1;
+            32
+        } else {
+            idx = next_idx;
+            next_idx as u32
+        };
+        let df: MaybeNan<f32> = FloatCast::cast(denom);
+        output[i] = to_f32(sum / df);
+        i += 1;
+    }
+
+    let mut j: usize = i;
+    while j < n {
+        let x = mn(input[j]);
+        sum = (sum - mn(ring[idx])) + x;
+        ring[idx] = to_f32(x);
+        idx = (idx + 1) & 31;
+        output[j] = to_f32(sum * inv32);
+        j += 1;
+    }
+
+    meta[0] = idx as u32;
+    meta[1] = primed;
+    sum_out[0] = to_f32(sum);
+}
+
+/// Roofline-optimized zero-drift Q24 32-sample LMA:
+/// in steady state, replaces hardware `divss` with exact power-of-2 reciprocal `* 2^-29`
+/// (`1 / (32 * 2^24) = 2^-29` — exact exponent subtraction, zero division, exact `0.0` on silence!).
+pub fn opt_lma_fixed_q24_w32_block(
+    ring: &mut [i64; 32],
+    meta: &mut [u32; 2],
+    sum_out: &mut [i64; 1],
+    input_q24: &[i64],
+    output: &mut [f32],
+)
+    ensures out_len { length output.new ≡ length output.old }
+{
+    let n = if input_q24.len() < output.len() { input_q24.len() } else { output.len() };
+    let mut idx: usize = (meta[0] as usize) & 31;
+    let mut primed: u32 = meta[1];
+    let mut sum: i64 = sum_out[0];
+    let scale = mn(16_777_216.0_f32);
+    let inv_32_q24 = mn(f32::from_bits(0x3100_0000)); // exact 2^-29 = 1 / (32 * 2^24)
+
+    let mut i: usize = 0;
+    while i < n && primed == 0 {
+        let q = input_q24[i];
+        sum = sum.wrapping_sub(ring[idx]).wrapping_add(q);
+        ring[idx] = q;
+        let next_idx = idx + 1;
+        let denom: u32 = if next_idx == 32 {
+            idx = 0;
+            primed = 1;
+            32
+        } else {
+            idx = next_idx;
+            next_idx as u32
+        };
+        if sum == 0 {
+            output[i] = 0.0_f32;
+        } else {
+            let sf: MaybeNan<f32> = FloatCast::cast(sum);
+            let df: MaybeNan<f32> = FloatCast::cast(denom);
+            output[i] = to_f32(sf / (df * scale));
+        }
+        i += 1;
+    }
+
+    let mut j: usize = i;
+    while j < n {
+        let q = input_q24[j];
+        sum = sum.wrapping_sub(ring[idx]).wrapping_add(q);
+        ring[idx] = q;
+        idx = (idx + 1) & 31;
+        let sf: MaybeNan<f32> = FloatCast::cast(sum);
+        output[j] = to_f32(sf * inv_32_q24);
+        j += 1;
+    }
+
+    meta[0] = idx as u32;
+    meta[1] = primed;
+    sum_out[0] = sum;
+}
+
+#[test]
+fn test_bf_opt_smoke()
+    panics_only_if { ⊤ }
+{
+    let coeffs = [0.1f32, 0.9, 0.09, 0.2];
+    let mut ic1 = [0.0f32; 3];
+    let mut ic2 = [0.0f32; 3];
+    let inp = [[1.0f32, -1.0, 0.5]; 4];
+    let mut out = [[0.0f32; 3]; 4];
+    opt_rpm_notch_3axis_simd_block(&coeffs, &mut ic1, &mut ic2, &inp, &mut out);
+    assert!(out[0][0] == -out[0][1]);
+}

@@ -1,0 +1,153 @@
+#![targets("x86_64-linux")]
+
+use bf_core::{
+    lma_f32_w32_block, lma_fixed_q24_w32_block, phase_comp_block, pt1_block, pt2_block, pt3_block,
+    rpm_notch_3axis_block, simple_lp_i32_block, slew_block, svf_lp_block, svf_notch_block,
+};
+use bf_opt::{
+    opt_lma_f32_w32_block, opt_lma_fixed_q24_w32_block, opt_pt3_4axis_block,
+    opt_rpm_notch_3axis_simd_block,
+};
+
+#[unsafe(no_mangle)]
+pub extern "C" fn bf_pt1_block(k: f32, state: &mut [f32; 1], input: &[f32], output: &mut [f32]) {
+    pt1_block(k, state, input, output);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn bf_pt2_block(k: f32, state: &mut [f32; 2], input: &[f32], output: &mut [f32]) {
+    pt2_block(k, state, input, output);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn bf_pt3_block(k: f32, state: &mut [f32; 3], input: &[f32], output: &mut [f32]) {
+    pt3_block(k, state, input, output);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn bf_svf_lp_block(
+    coeffs: &[f32; 3],
+    state: &mut [f32; 2],
+    input: &[f32],
+    output: &mut [f32],
+) {
+    svf_lp_block(coeffs, state, input, output);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn bf_svf_notch_block(
+    coeffs: &[f32; 3],
+    state: &mut [f32; 2],
+    input: &[f32],
+    output: &mut [f32],
+) {
+    svf_notch_block(coeffs, state, input, output);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn bf_rpm_notch_3axis_block(
+    coeffs: &[f32; 4],
+    ic1: &mut [f32; 3],
+    ic2: &mut [f32; 3],
+    input: &[[f32; 3]],
+    output: &mut [[f32; 3]],
+) {
+    rpm_notch_3axis_block(coeffs, ic1, ic2, input, output);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn bf_phase_comp_block(
+    coeffs: &[f32; 3],
+    state: &mut [f32; 2],
+    input: &[f32],
+    output: &mut [f32],
+) {
+    phase_comp_block(coeffs, state, input, output);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn bf_slew_block(
+    slew_limit: f32,
+    threshold: f32,
+    state: &mut [f32; 1],
+    input: &[f32],
+    output: &mut [f32],
+) {
+    slew_block(slew_limit, threshold, state, input, output);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn bf_lma_f32_w32_block(
+    ring: &mut [f32; 32],
+    meta: &mut [u32; 2],
+    sum_out: &mut [f32; 1],
+    input: &[f32],
+    output: &mut [f32],
+) {
+    lma_f32_w32_block(ring, meta, sum_out, input, output);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn bf_lma_fixed_q24_w32_block(
+    ring: &mut [i64; 32],
+    meta: &mut [u32; 2],
+    sum_out: &mut [i64; 1],
+    input_q24: &[i64],
+    output: &mut [f32],
+) {
+    lma_fixed_q24_w32_block(ring, meta, sum_out, input_q24, output);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn bf_simple_lp_i32_block(
+    beta: u32,
+    fp_shift: u32,
+    fp_state: &mut [i32; 1],
+    input: &[i32],
+    output: &mut [i32],
+) {
+    simple_lp_i32_block(beta, fp_shift, fp_state, input, output);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn bf_opt_rpm_notch_3axis_simd_block(
+    coeffs: &[f32; 4],
+    ic1: &mut [f32; 3],
+    ic2: &mut [f32; 3],
+    input: &[[f32; 3]],
+    output: &mut [[f32; 3]],
+) {
+    opt_rpm_notch_3axis_simd_block(coeffs, ic1, ic2, input, output);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn bf_opt_pt3_4axis_block(
+    k: f32,
+    states: &mut [[f32; 4]; 3],
+    input: &[[f32; 4]],
+    output: &mut [[f32; 4]],
+) {
+    opt_pt3_4axis_block(k, states, input, output);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn bf_opt_lma_f32_w32_block(
+    ring: &mut [f32; 32],
+    meta: &mut [u32; 2],
+    sum_out: &mut [f32; 1],
+    input: &[f32],
+    output: &mut [f32],
+) {
+    opt_lma_f32_w32_block(ring, meta, sum_out, input, output);
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn bf_opt_lma_fixed_q24_w32_block(
+    ring: &mut [i64; 32],
+    meta: &mut [u32; 2],
+    sum_out: &mut [i64; 1],
+    input_q24: &[i64],
+    output: &mut [f32],
+) {
+    opt_lma_fixed_q24_w32_block(ring, meta, sum_out, input_q24, output);
+}
